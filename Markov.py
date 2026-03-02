@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Dashboard Streamlit (OOP) para una cadena de Markov de 2 estados V/C
 con visualizaciones interactivas en Altair (SIN Plotly).
@@ -16,9 +15,7 @@ import streamlit as st
 import altair as alt
 
 
-# ============================================================
-# 0) Estilo (CSS) para que se vea más bonito para estudiantes
-# ============================================================
+
 CSS = """
 <style>
 html, body, [class*="css"]  {
@@ -41,9 +38,6 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 """
 
 
-# ============================================================
-# 1) Modelo OOP: Cadena de Markov de 2 estados (V/C)
-# ============================================================
 class TwoStateMarkovChain:
     r"""
     Estados: 0 = V, 1 = C.
@@ -141,9 +135,6 @@ class MarkovSimulationResult:
         return {"a_hat": float(a_hat), "b_hat": float(b_hat)}
 
 
-# ============================================================
-# 2) DataFrames para Altair
-# ============================================================
 def df_heatmap_P(chain: TwoStateMarkovChain) -> pd.DataFrame:
     P = chain.P
     labs = chain.labels
@@ -189,9 +180,6 @@ def df_transition_counts(sim: MarkovSimulationResult) -> pd.DataFrame:
     )
 
 
-# ============================================================
-# 3) Grafo ponderado en Altair con FLECHAS (arrowheads)
-# ============================================================
 def _curve_points(x0, y0, x1, y1, bump=0.18, n=55):
     """Curva cuadrática discretizada para aristas (x0,y0)->(x1,y1)."""
     t = np.linspace(0, 1, n)
@@ -223,7 +211,6 @@ def df_graph(chain: TwoStateMarkovChain):
     labs = chain.labels
     P = chain.P
 
-    # Más separación horizontal + un pequeño "aire" vertical para etiquetas/loops
     nodes = pd.DataFrame({
         "id": [0, 1],
         "label": [labs[0], labs[1]],
@@ -247,7 +234,6 @@ def df_graph(chain: TwoStateMarkovChain):
         for k in range(len(xs)):
             curves.append({"edge": eid, "x": xs[k], "y": ys[k], "t": k, "type": "edge"})
 
-        # Etiqueta del peso: cerca del 55% (evita que se “pegue” al nodo)
         mid = int(0.55 * (len(xs) - 1))
         labels_df.append({
             "edge": eid,
@@ -256,7 +242,6 @@ def df_graph(chain: TwoStateMarkovChain):
             "text": f"{labs[src]}→{labs[dst]}: {weight:.3f}",
         })
 
-        # Flecha: al 97% de la curva, con orientación tangente
         end = int(0.97 * (len(xs) - 1))
         prev = max(0, end - 2)
         ang = _angle_deg(xs[prev], ys[prev], xs[end], ys[end])
@@ -268,11 +253,9 @@ def df_graph(chain: TwoStateMarkovChain):
             "type": "arrow",
         })
 
-    # Aristas entre nodos: curvas opuestas
     add_directed_curve(0, 1, bump=+0.24, weight=float(P[0, 1]))
     add_directed_curve(1, 0, bump=-0.24, weight=float(P[1, 0]))
 
-    # Loops (auto-transiciones) como círculos discretizados con flecha pequeña
     def add_loop(node_id, weight, radius=0.22, ylift=0.30, xshift=0.0):
         x0 = float(nodes.loc[nodes["id"] == node_id, "x"].iloc[0]) + xshift
         y0 = float(nodes.loc[nodes["id"] == node_id, "y"].iloc[0])
@@ -285,7 +268,6 @@ def df_graph(chain: TwoStateMarkovChain):
         for k in range(len(xs)):
             curves.append({"edge": eid, "x": xs[k], "y": ys[k], "t": k, "type": "loop"})
 
-        # Etiqueta del loop arriba
         labels_df.append({
             "edge": eid,
             "x": x0,
@@ -293,7 +275,6 @@ def df_graph(chain: TwoStateMarkovChain):
             "text": f"{labs[node_id]}→{labs[node_id]}: {weight:.3f}",
         })
 
-        # Flecha del loop: en theta ~ 20° (con tangente)
         k = int(0.10 * (len(xs) - 1))
         kprev = max(0, k - 2)
         ang = _angle_deg(xs[kprev], ys[kprev], xs[k], ys[k])
@@ -325,7 +306,6 @@ def chart_graph(chain: TwoStateMarkovChain) -> alt.Chart:
         tooltip=[alt.Tooltip("edge:N", title="Arista")]
     )
 
-    # Arrowheads: triángulos con rotación (angle)
     arrows = alt.Chart(arrows_df).mark_point(
         shape="triangle",
         filled=True,
@@ -363,9 +343,6 @@ def chart_graph(chain: TwoStateMarkovChain) -> alt.Chart:
     return chart
 
 
-# ============================================================
-# 4) Charts Altair (sin LaTeX en títulos/axis: Altair no lo renderiza)
-# ============================================================
 def chart_heatmap_P(chain: TwoStateMarkovChain) -> alt.Chart:
     df = df_heatmap_P(chain)
 
@@ -460,9 +437,6 @@ def chart_transition_bars(sim: MarkovSimulationResult) -> alt.Chart:
     ).configure_view(strokeWidth=0).configure_title(fontSize=16)
 
 
-# ============================================================
-# 5) App Streamlit (Markdown + LaTeX sin errores)
-# ============================================================
 st.set_page_config(page_title="Markov V/C", layout="wide")
 st.markdown(CSS, unsafe_allow_html=True)
 
@@ -492,7 +466,6 @@ st.markdown('<div class="hr"></div>', unsafe_allow_html=True)
 
 
 
-# Render legible del fragmento en ruso
 st.markdown(
     """
 > **Мой дядя самых честных правил,**  
@@ -504,7 +477,6 @@ st.markdown(
 
 st.markdown('<div class="hr"></div>', unsafe_allow_html=True)
 
-# Panel lateral
 with st.sidebar:
     st.header("Parámetros del modelo")
     a = st.slider("a = P(V→V)", 0.01, 0.99, 0.25, 0.01)
@@ -518,13 +490,11 @@ with st.sidebar:
     seed = st.number_input("Semilla (seed)", value=123, step=1)
     seed_use = int(seed)
 
-# Construcción del modelo y simulación
 chain = TwoStateMarkovChain(a=a, b=b, labels=("V", "C"))
 sim = chain.simulate(n_steps=n_steps, x0=x0, seed=seed_use)
 pi_v, pi_c = chain.stationary
 est = sim.estimate_a_b()
 
-# Fórmulas: SOLO st.latex (evita “errores de LaTeX” en markdown)
 st.subheader("Fórmulas clave ")
 
 c1, c2 = st.columns(2, gap="large")
@@ -540,7 +510,6 @@ with c2:
     st.latex(r"p_n=\pi_V+(p_0-\pi_V)(a-b)^n,\qquad p_0=\mathbb{P}(X_0=V).")
     st.markdown('</div>', unsafe_allow_html=True)
 
-# KPIs
 st.subheader("Resumen numérico")
 k1, k2, k3, k4 = st.columns(4, gap="large")
 k1.metric("π_V", f"{pi_v:.4f}")
@@ -551,7 +520,6 @@ st.markdown('<div class="kpi-note">Tip: si |a-b| es pequeño, la convergencia a 
 
 st.markdown('<div class="hr"></div>', unsafe_allow_html=True)
 
-# Tabs
 tab1, tab2, tab3, tab4 = st.tabs(["Modelo", "Convergencia", "Simulación", "Estimación"])
 
 with tab1:
@@ -559,7 +527,6 @@ with tab1:
 
     st.markdown('<div class="colgap"></div>', unsafe_allow_html=True)
 
-    # Para evitar encimarse: en FILAS y con altura grande
     st.altair_chart(chart_heatmap_P(chain), use_container_width=True)
     st.markdown('<div class="colgap"></div>', unsafe_allow_html=True)
     st.altair_chart(chart_graph(chain), use_container_width=True)
